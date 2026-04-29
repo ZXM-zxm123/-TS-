@@ -245,12 +245,13 @@ class Game {
 
   gameLoop = () => {
     if (this.state.isGameOver) return;
+    if (this.state.isPaused) return;
 
     const now = performance.now();
     const deltaTime = now - this.lastDropTime;
     this.lastDropTime = now;
 
-    if (!this.state.isPaused && !this.animationData.isAnimating) {
+    if (!this.animationData.isAnimating) {
       this.dropTimer += deltaTime;
       const dropTime = getDropTime(this.state.level);
 
@@ -440,7 +441,19 @@ class Game {
 
   togglePause() {
     if (this.state.isGameOver) return;
-    this.state.isPaused = !this.state.isPaused;
+    
+    if (this.state.isPaused) {
+      this.state.isPaused = false;
+      this.lastDropTime = performance.now();
+      this.gameLoop();
+    } else {
+      this.state.isPaused = true;
+      if (this.animationFrameId !== null) {
+        cancelAnimationFrame(this.animationFrameId);
+        this.animationFrameId = null;
+      }
+    }
+    
     this.notifyStateChange();
   }
 
@@ -465,6 +478,18 @@ class Game {
     this.notifyStateChange();
   }
 
+  quit() {
+    if (this.animationFrameId !== null) {
+      cancelAnimationFrame(this.animationFrameId);
+      this.animationFrameId = null;
+    }
+    
+    this.state = this.initializeState();
+    this.state.isGameOver = true;
+    this.state.isPaused = false;
+    this.notifyStateChange();
+  }
+
   getGhostPosition() {
     if (!this.state.currentPiece) return null;
     return getGhostPosition(this.state.board, this.state.currentPiece);
@@ -484,6 +509,7 @@ class Renderer {
     this.finalHighScoreElement = document.getElementById('final-high-score');
     this.pauseScreenElement = document.getElementById('pause-screen');
     this.themeButton = document.getElementById('theme-btn');
+    this.pauseButton = document.getElementById('pause-btn');
     this.bodyElement = document.body;
 
     this.gameCtx = this.gameCanvas.getContext('2d');
@@ -494,11 +520,31 @@ class Renderer {
   render(state, animationData, ghostPosition) {
     this.updateUI(state);
     this.updateTheme(state);
+    this.updatePauseButton(state);
     this.drawGameBoard(state, animationData, ghostPosition);
     this.drawNextPiece(state);
     this.drawHoldPiece(state);
     this.updateGameOverScreen(state);
     this.updatePauseScreen(state);
+  }
+
+  updatePauseButton(state) {
+    if (this.pauseButton) {
+      if (state.isGameOver) {
+        this.pauseButton.disabled = true;
+        this.pauseButton.textContent = '暂停';
+        this.pauseButton.classList.remove('paused');
+      } else {
+        this.pauseButton.disabled = false;
+        if (state.isPaused) {
+          this.pauseButton.textContent = '继续';
+          this.pauseButton.classList.add('paused');
+        } else {
+          this.pauseButton.textContent = '暂停';
+          this.pauseButton.classList.remove('paused');
+        }
+      }
+    }
   }
 
   updateTheme(state) {
@@ -778,10 +824,46 @@ class InputHandler {
         this.game.toggleTheme();
       });
     }
+
+    const pauseButton = document.getElementById('pause-btn');
+    if (pauseButton) {
+      pauseButton.addEventListener('click', () => {
+        this.game.togglePause();
+      });
+    }
+
+    const quitButton = document.getElementById('quit-btn');
+    if (quitButton) {
+      quitButton.addEventListener('click', () => {
+        this.game.quit();
+      });
+    }
+
+    const resumeButton = document.getElementById('resume-btn');
+    if (resumeButton) {
+      resumeButton.addEventListener('click', () => {
+        this.game.togglePause();
+      });
+    }
+
+    const quitGameButton = document.getElementById('quit-game-btn');
+    if (quitGameButton) {
+      quitGameButton.addEventListener('click', () => {
+        this.game.quit();
+      });
+    }
+
+    const quitToMenuButton = document.getElementById('quit-to-menu-btn');
+    if (quitToMenuButton) {
+      quitToMenuButton.addEventListener('click', () => {
+        this.game.restart();
+      });
+    }
   }
 
   handleKeyDown(e) {
     const key = e.key.toLowerCase();
+    const state = this.game.getState();
     
     if (['arrowleft', 'arrowright', 'arrowdown', 'arrowup', ' ', 'c', 'p'].includes(key)) {
       e.preventDefault();
@@ -789,6 +871,13 @@ class InputHandler {
 
     if (this.keysPressed.has(key)) return;
     this.keysPressed.add(key);
+
+    if (state.isPaused) {
+      if (key === 'p') {
+        this.game.togglePause();
+      }
+      return;
+    }
 
     switch (key) {
       case 'arrowleft':
@@ -821,6 +910,12 @@ class InputHandler {
   }
 
   update() {
+    const state = this.game.getState();
+    
+    if (state.isPaused || state.isGameOver) {
+      return;
+    }
+
     const now = performance.now();
     
     if (now - this.lastMoveTime > this.moveDelay) {
