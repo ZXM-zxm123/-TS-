@@ -245,12 +245,13 @@ class Game {
 
   gameLoop = () => {
     if (this.state.isGameOver) return;
+    if (this.state.isPaused) return;
 
     const now = performance.now();
     const deltaTime = now - this.lastDropTime;
     this.lastDropTime = now;
 
-    if (!this.state.isPaused && !this.animationData.isAnimating) {
+    if (!this.animationData.isAnimating) {
       this.dropTimer += deltaTime;
       const dropTime = getDropTime(this.state.level);
 
@@ -440,7 +441,19 @@ class Game {
 
   togglePause() {
     if (this.state.isGameOver) return;
-    this.state.isPaused = !this.state.isPaused;
+    
+    if (this.state.isPaused) {
+      this.state.isPaused = false;
+      this.lastDropTime = performance.now();
+      this.gameLoop();
+    } else {
+      this.state.isPaused = true;
+      if (this.animationFrameId !== null) {
+        cancelAnimationFrame(this.animationFrameId);
+        this.animationFrameId = null;
+      }
+    }
+    
     this.notifyStateChange();
   }
 
@@ -466,14 +479,14 @@ class Game {
   }
 
   quit() {
-    this.state.isPaused = false;
-    
     if (this.animationFrameId !== null) {
       cancelAnimationFrame(this.animationFrameId);
       this.animationFrameId = null;
     }
     
     this.state = this.initializeState();
+    this.state.isGameOver = true;
+    this.state.isPaused = false;
     this.notifyStateChange();
   }
 
@@ -843,7 +856,7 @@ class InputHandler {
     const quitToMenuButton = document.getElementById('quit-to-menu-btn');
     if (quitToMenuButton) {
       quitToMenuButton.addEventListener('click', () => {
-        this.game.quit();
+        this.game.restart();
       });
     }
   }
