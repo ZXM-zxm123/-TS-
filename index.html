@@ -21,7 +21,10 @@
                 <h2>游戏结束</h2>
                 <p>分数: <span id="final-score">0</span></p>
                 <p>最高分: <span id="final-high-score">0</span></p>
-                <button id="restart-btn">重新开始</button>
+                <div class="game-over-buttons">
+                    <button id="restart-btn">重新开始</button>
+                    <button id="quit-to-menu-btn">退出</button>
+                </div>
             </div>
         </div>
         
@@ -51,6 +54,14 @@
                 <button id="theme-btn" class="theme-btn">霓虹</button>
             </div>
             
+            <div class="panel">
+                <h3>游戏控制</h3>
+                <div class="control-buttons">
+                    <button id="pause-btn" class="control-btn">暂停</button>
+                    <button id="quit-btn" class="control-btn">退出</button>
+                </div>
+            </div>
+            
             <div class="panel controls">
                 <h3>操作指南</h3>
                 <p>← → 左右移动</p>
@@ -66,6 +77,10 @@
     <div id="pause-screen" class="pause-screen hidden">
         <h2>游戏暂停</h2>
         <p>按 P 继续</p>
+        <div class="pause-buttons">
+            <button id="resume-btn" class="pause-btn">继续游戏</button>
+            <button id="quit-game-btn" class="pause-btn">退出游戏</button>
+        </div>
     </div>
     
     <script src="game.js"></script>
