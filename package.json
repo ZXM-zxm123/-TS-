@@ -1,0 +1,23 @@
+{
+  "name": "tetris-game",
+  "version": "1.0.0",
+  "description": "俄罗斯方块游戏 - TypeScript实现",
+  "main": "dist/bundle.js",
+  "scripts": {
+    "build": "tsc && npx esbuild src/index.ts --bundle --outfile=dist/bundle.js --target=es2020",
+    "watch": "npx esbuild src/index.ts --bundle --outfile=dist/bundle.js --target=es2020 --watch",
+    "dev": "npx esbuild src/index.ts --bundle --outfile=dist/bundle.js --target=es2020 --serve=3000 --servedir=.",
+    "clean": "rm -rf dist"
+  },
+  "keywords": [
+    "tetris",
+    "typescript",
+    "game"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "typescript": "^5.0.0",
+    "esbuild": "^0.20.0"
+  }
+}
